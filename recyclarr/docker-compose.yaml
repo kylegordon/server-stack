@@ -26,3 +26,4 @@ services:
       - recyclarr_config:/config
     environment:
       - TZ=Europe/London
+      - RECYCLARR_API_KEY=${RECYCLARR_API_KEY}
