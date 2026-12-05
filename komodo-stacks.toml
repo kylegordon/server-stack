@@ -397,6 +397,9 @@ repo = "kylegordon/server-stack"
 branch = "master"
 run_directory = "recyclarr"
 file_paths = ["docker-compose.yaml"]
+environment = """
+RECYCLARR_API_KEY=[[RECYCLARR__API_KEY]]
+"""
 
 [[stack]]
 name = "music-assistant"
