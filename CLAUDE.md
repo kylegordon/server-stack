@@ -211,4 +211,4 @@ Services reference their env file via `env_file:` in the compose YAML. AWS crede
 
 ## Renovate
 
-`renovate.json` configures automated Docker image tag updates. Minor/patch updates are automerged. Major updates require manual approval. `getmeili/meilisearch` and `britkat/giv_tcp-ma` are pinned (updates disabled). `octoprint/octoprint` is not automerged (see the Komodo section).
+`renovate.json` configures automated Docker image tag updates. Minor/patch updates are automerged. `prHourlyLimit` is raised to 10 (Renovate's default is 2), because at 2 an hour bumps queued for days on the Dependency Dashboard (issue #4) under "Rate-Limited". Major updates require manual approval. `getmeili/meilisearch` and `britkat/giv_tcp-ma` are pinned (updates disabled). `octoprint/octoprint` is not automerged (see the Komodo section).
