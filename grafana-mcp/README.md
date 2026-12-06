@@ -14,8 +14,11 @@ port 80 router.
   reach the container; anything else gets 403 from Traefik.
 - mcp-grafana's own caller auth: requests to `/mcp` without `Authorization: Bearer
   <MCP_GRAFANA_SERVER_TOKEN>` get 401.
-- The container refuses to start if either token is empty (mcp-grafana would otherwise serve
-  `/mcp` with no caller auth).
+- The container refuses to start unless both tokens are at least 16 characters from
+  `[A-Za-z0-9_-]` and are not the `grafana-mcp.env.example` placeholders. mcp-grafana would
+  otherwise serve `/mcp` with no caller auth on an empty or whitespace token, and Komodo
+  passes a missing Variable through as the literal `[[...]]`. Generate the server token with
+  `openssl rand -hex 32` (base64 output contains `+/=` and is refused).
 - The allowlist only applies through Traefik: containers on `traefik_proxy` can reach
   `grafana-mcp:8000` directly and face only the bearer check. Clients on homeauto itself (or in
   its containers) arrive from a Docker bridge address and get 403.

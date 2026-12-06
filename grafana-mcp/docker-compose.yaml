@@ -14,13 +14,19 @@ services:
     environment:
       - GRAFANA_URL=https://grafana.viewpoint.house
     # mcp-grafana serves /mcp with no caller auth when MCP_GRAFANA_SERVER_TOKEN
-    # is empty, so refuse to start unless both tokens are set.
+    # is empty or whitespace (it trims the value, Unicode included), so only
+    # start when both tokens are at least 16 characters from [A-Za-z0-9_-].
+    # That also rejects the literal [[NAME]] a missing Komodo Variable leaves
+    # in .env; the env example's public placeholders are rejected by name.
     entrypoint:
       - /bin/sh
       - -c
       - >-
-        [ -n "$$MCP_GRAFANA_SERVER_TOKEN" ] && [ -n "$$GRAFANA_SERVICE_ACCOUNT_TOKEN" ]
-        || { echo 'MCP_GRAFANA_SERVER_TOKEN or GRAFANA_SERVICE_ACCOUNT_TOKEN is empty; refusing to start' >&2; exit 1; };
+        chk() { t="$$2";
+        case "$$t" in your_*|glsa_your_*|*[!A-Za-z0-9_-]*) t=;; esac;
+        [ "$${#t}" -ge 16 ] || { echo "$$1 is empty, too short, a placeholder or has unexpected characters (e.g. an unresolved Komodo [[...]] reference); refusing to start" >&2; exit 1; }; };
+        chk MCP_GRAFANA_SERVER_TOKEN "$$MCP_GRAFANA_SERVER_TOKEN";
+        chk GRAFANA_SERVICE_ACCOUNT_TOKEN "$$GRAFANA_SERVICE_ACCOUNT_TOKEN";
         exec /app/mcp-grafana "$$@"
       - --
     command:
