@@ -101,6 +101,11 @@ labels:
 
 Do **not** add `tls.domains` to individual service routers.
 
+Endpoints that hold a write credential and are used by tools rather than people (e.g.
+`grafana-mcp`) get no port 80 router, a Traefik `ipallowlist` middleware (LAN
+`172.24.32.0/24` and Tailscale `100.64.0.0/10`), and the app's own bearer token from a Komodo
+secret Variable. See `grafana-mcp/README.md`.
+
 **Deepcore is the exception, and works differently.** It holds no AWS credential, issues
 per-name certificates over HTTP-01, and supports no wildcards; services there name
 `tls.certresolver=letsencrypt-http` (not `letsencrypt`) on their own router. Its entire static configuration
