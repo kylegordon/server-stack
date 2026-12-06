@@ -333,6 +333,22 @@ GF_AUTH_GENERIC_OAUTH_USE_PKCE=[[GRAFANA__GF_AUTH_GENERIC_OAUTH_USE_PKCE]]
 """
 
 [[stack]]
+name = "grafana-mcp"
+description = "Shared Grafana MCP server (streamable-http) for Claude Code sessions"
+tags = ["homeauto", "monitoring"]
+deploy = true
+[stack.config]
+server = "homeauto"
+repo = "kylegordon/server-stack"
+branch = "master"
+run_directory = "grafana-mcp"
+file_paths = ["docker-compose.yaml"]
+environment = """
+GRAFANA_SERVICE_ACCOUNT_TOKEN=[[GRAFANA_MCP__GRAFANA_SERVICE_ACCOUNT_TOKEN]]
+MCP_GRAFANA_SERVER_TOKEN=[[GRAFANA_MCP__MCP_GRAFANA_SERVER_TOKEN]]
+"""
+
+[[stack]]
 name = "hydra"
 tags = ["homeauto", "media"]
 deploy = true

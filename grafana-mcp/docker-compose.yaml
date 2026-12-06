@@ -1,0 +1,53 @@
+include:
+  - ../common/networks.yaml
+
+services:
+  grafana-mcp:
+    image: grafana/mcp-grafana:2.5.0
+    container_name: grafana-mcp
+    restart: unless-stopped
+    # .env holds GRAFANA_SERVICE_ACCOUNT_TOKEN (Grafana Editor service account)
+    # and MCP_GRAFANA_SERVER_TOKEN (bearer token MCP clients must send).
+    # Komodo writes it from the GRAFANA_MCP__* Variables; see grafana-mcp.env.example.
+    env_file:
+      - .env
+    environment:
+      - GRAFANA_URL=https://grafana.viewpoint.house
+    # mcp-grafana serves /mcp with no caller auth when MCP_GRAFANA_SERVER_TOKEN
+    # is empty, so refuse to start unless both tokens are set.
+    entrypoint:
+      - /bin/sh
+      - -c
+      - >-
+        [ -n "$$MCP_GRAFANA_SERVER_TOKEN" ] && [ -n "$$GRAFANA_SERVICE_ACCOUNT_TOKEN" ]
+        || { echo 'MCP_GRAFANA_SERVER_TOKEN or GRAFANA_SERVICE_ACCOUNT_TOKEN is empty; refusing to start' >&2; exit 1; };
+        exec /app/mcp-grafana "$$@"
+      - --
+    command:
+      - --transport=streamable-http
+      - --address=0.0.0.0:8000
+      # Traefik forwards the public Host header; mcp-grafana rejects any
+      # Host not listed here (default: loopback only).
+      - --allowed-hosts=grafana-mcp.viewpoint.house
+    networks:
+      - traefik_proxy
+    labels:
+      - traefik.enable=true
+      - traefik.docker.network=traefik_proxy
+      # No http -> https redirect: the bearer token must never cross port 80.
+      - traefik.http.routers.grafana-mcp.rule=Host(`grafana-mcp.viewpoint.house`)
+      - traefik.http.routers.grafana-mcp.entrypoints=websecure
+      - traefik.http.routers.grafana-mcp.tls=true
+      - traefik.http.routers.grafana-mcp.tls.certresolver=letsencrypt
+      - traefik.http.routers.grafana-mcp.middlewares=grafana-mcp-allowlist
+      # LAN and Tailscale only; the bearer token is checked by mcp-grafana itself.
+      - traefik.http.middlewares.grafana-mcp-allowlist.ipallowlist.sourcerange=172.24.32.0/24,100.64.0.0/10
+      - traefik.http.services.grafana-mcp.loadbalancer.server.port=8000
+      - traefik.http.services.grafana-mcp.loadbalancer.healthcheck.path=/healthz
+      - traefik.http.services.grafana-mcp.loadbalancer.healthcheck.port=8000
+      - traefik.http.services.grafana-mcp.loadbalancer.healthcheck.hostname=grafana-mcp.viewpoint.house
+    logging:
+      driver: gelf
+      options:
+        gelf-address: "udp://172.24.32.13:12201"
+        tag: "{{.Name}}"
