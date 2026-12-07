@@ -58,7 +58,7 @@ networks:
 
 services:
   nautobot:
-    image: ghcr.io/nautobot/nautobot:3.2.11
+    image: ghcr.io/nautobot/nautobot:3.3.0
     container_name: nautobot
     environment:
       - NAUTOBOT_ALLOWED_HOSTS=${NAUTOBOT_ALLOWED_HOSTS}
