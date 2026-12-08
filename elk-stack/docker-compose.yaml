@@ -735,7 +735,7 @@ services:
       - traefik.enable=false
 
   apm-server:
-    image: docker.elastic.co/apm/apm-server:9.5.7
+    image: docker.elastic.co/apm/apm-server:9.6.0
     container_name: apm-server
     restart: unless-stopped
     depends_on:
