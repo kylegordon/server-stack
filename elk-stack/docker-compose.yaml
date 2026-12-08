@@ -672,7 +672,7 @@ services:
       - elastic
 
   filebeat:
-    image: docker.elastic.co/beats/filebeat:9.5.7
+    image: docker.elastic.co/beats/filebeat:9.6.0
     container_name: filebeat
     hostname: homeauto
     restart: unless-stopped

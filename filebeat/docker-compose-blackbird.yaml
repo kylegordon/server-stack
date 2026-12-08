@@ -31,7 +31,7 @@ volumes:
 
 services:
   filebeat:
-    image: docker.elastic.co/beats/filebeat:9.5.7
+    image: docker.elastic.co/beats/filebeat:9.6.0
     container_name: filebeat-blackbird
     hostname: blackbird
     restart: unless-stopped
