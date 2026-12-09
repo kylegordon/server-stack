@@ -3,7 +3,7 @@ include:
 
 services:
   grafana-mcp:
-    image: grafana/mcp-grafana:2.5.0
+    image: grafana/mcp-grafana:2.6.0
     container_name: grafana-mcp
     restart: unless-stopped
     # .env holds GRAFANA_SERVICE_ACCOUNT_TOKEN (Grafana Editor service account)
