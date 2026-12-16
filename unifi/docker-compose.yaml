@@ -1,61 +1,119 @@
+---
 include:
   - ../common/networks.yaml
 
-networks:
-  unifi:
-    name: unifi
-
+volumes:
+  unifi_os_persistent:
+    driver: local
+    driver_opts:
+      type: nfs4
+      o: addr=172.24.32.5,rw
+      device: ":/srv/nfs4/docker_nfs/unifi-os-server/persistent/"
+  unifi_os_var_log:
+    driver: local
+    driver_opts:
+      type: nfs4
+      o: addr=172.24.32.5,rw
+      device: ":/srv/nfs4/docker_nfs/unifi-os-server/var-log/"
+  unifi_os_data:
+    driver: local
+    driver_opts:
+      type: nfs4
+      o: addr=172.24.32.5,rw
+      device: ":/srv/nfs4/docker_nfs/unifi-os-server/data/"
+  unifi_os_srv:
+    driver: local
+    driver_opts:
+      type: nfs4
+      o: addr=172.24.32.5,rw
+      device: ":/srv/nfs4/docker_nfs/unifi-os-server/srv/"
+  unifi_os_var_lib_unifi:
+    driver: local
+    driver_opts:
+      type: nfs4
+      o: addr=172.24.32.5,rw
+      device: ":/srv/nfs4/docker_nfs/unifi-os-server/var-lib-unifi/"
+  unifi_os_var_lib_mongodb:
+    driver: local
+    driver_opts:
+      type: nfs4
+      o: addr=172.24.32.5,rw
+      device: ":/srv/nfs4/docker_nfs/unifi-os-server/var-lib-mongodb/"
+  unifi_os_rabbitmq_ssl:
+    driver: local
+    driver_opts:
+      type: nfs4
+      o: addr=172.24.32.5,rw
+      device: ":/srv/nfs4/docker_nfs/unifi-os-server/etc-rabbitmq-ssl/"
 
 services:
-  unifi-network-application:
-    image: lscr.io/linuxserver/unifi-network-application:10.6.109
-    container_name: unifi-network-application
+  unifi-os-server:
+    image: ghcr.io/lemker/unifi-os-server:v2.0.0
+    container_name: unifi-os-server
+    cgroup: host
+    pids_limit: 65536
+    cap_add:
+      - NET_RAW
+      - NET_ADMIN
+    extra_hosts:
+      - host.docker.internal:host-gateway
+      - host.containers.internal:host-gateway
+    tmpfs:
+      - /run:exec
+      - /run/lock
+      - /tmp:exec
+      - /var/lib/journal
+      - /var/opt/unifi/tmp:size=64m
+    environment:
+      UOS_SYSTEM_IP: unifi.viewpoint.house
     networks:
-      - unifi
-    depends_on:
-      - unifi-db
-    env_file:
-      - .env
+      - traefik_proxy
     volumes:
-      - /docker/unifi-network-application:/config
-    # networks:
-    #   - enp0s31f6
-#    ports:
-#      - "10.0.1.102:7878:7878"
+      - /sys/fs/cgroup:/sys/fs/cgroup:rw
+      - unifi_os_persistent:/persistent
+      - unifi_os_var_log:/var/log
+      - unifi_os_data:/data
+      - unifi_os_srv:/srv
+      - unifi_os_var_lib_unifi:/var/lib/unifi
+      - unifi_os_var_lib_mongodb:/var/lib/mongodb
+      - unifi_os_rabbitmq_ssl:/etc/rabbitmq/ssl
     ports:
-      - 8444:8443
-      - 3478:3478/udp
-      - 10001:10001/udp
+      - 11443:443
+      - 9543:9543
+      - 6789:6789
       - 8080:8080
-      # - 1900:1900/udp #optional
-      - 8843:8843 #optional
-      - 8880:8880 #optional
-      - 6789:6789 #optional
-      - 5514:5514/udp #optional
+      - 8444:8444
+      - 3478:3478/udp
+      - 5514:5514/udp
+      - 10001:10002/udp
+      - 127.0.0.1:11084:11084
+      - 5671:5671
+      - 8880:8880
+      - 8881:8881
+      - 8882:8882
+      - 28082:28082
     labels:
       - traefik.enable=true
+      - traefik.docker.network=traefik_proxy
+      - traefik.http.routers.unifi-controller-http.entrypoints=web
+      - traefik.http.routers.unifi-controller-http.rule=Host(`unifi.viewpoint.house`)
+      - traefik.http.routers.unifi-controller-http.middlewares=unifi-controller-https
+      - traefik.http.middlewares.unifi-controller-https.redirectscheme.scheme=https
       - traefik.http.routers.unifi-controller.rule=Host(`unifi.viewpoint.house`)
       - traefik.http.routers.unifi-controller.entrypoints=websecure
       - traefik.http.routers.unifi-controller.tls=true
       - traefik.http.routers.unifi-controller.tls.certresolver=letsencrypt
-      - traefik.http.services.unifi-controller.loadbalancer.server.port=8081
+      - traefik.http.services.unifi-controller.loadbalancer.server.port=443
       - traefik.http.services.unifi-controller.loadbalancer.server.scheme=https
-      # - traefik.http.services.unifi-controller.loadbalancer.healthcheck.path=/
-      # - traefik.http.services.unifi-controller.loadbalancer.healthcheck.port=8080
+      - traefik.http.services.unifi-controller.loadbalancer.serverstransport=unifi-https@file
       - homepage.group=Management
-      - homepage.name=Unifi Wifi
+      - homepage.name=UniFi OS
       - homepage.icon=mdi-wifi
-      - homepage.href=https://unifi.viewpoint.house:8444
-      - homepage.description=Unifi Wireless Management
-    restart: unless-stopped
-
-  unifi-db:
-    image: docker.io/library/mongo:8.3.18
-    # I have to use v4, as v5+ requires a CPU with AVX support
-    # container_name: unifi-db
-    networks:
-      - unifi
-    volumes:
-      - /docker/unifi-network-application-database:/data/db
-      - /docker/unifi-network-application/init-mongo.js:/docker-entrypoint-initdb.d/init-mongo.js:ro
+      - homepage.href=https://unifi.viewpoint.house
+      - homepage.description=UniFi OS Server
+    healthcheck:
+      test: curl --fail http://127.0.0.1/api/ping || exit 1
+      interval: 60s
+      timeout: 5s
+      retries: 3
     restart: unless-stopped
