@@ -204,7 +204,7 @@ services:
       - traefik.enable=false
 
   memcached:
-    image: docker.io/library/memcached:1.6.46-alpine
+    image: docker.io/library/memcached:1.6.47-alpine
     container_name: librenms_memcached
     networks:
       - monitoring
