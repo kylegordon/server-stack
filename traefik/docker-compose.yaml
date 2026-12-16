@@ -4,6 +4,14 @@
 include:
   - ../common/networks.yaml
 
+configs:
+  traefik_dynamic:
+    content: |
+      http:
+        serversTransports:
+          unifi-https:
+            insecureSkipVerify: true
+
 volumes:
 
   traefik_letsencrypt:
@@ -32,6 +40,7 @@ services:
       - --api.insecure=true
       - --providers.docker=true
       - --providers.docker.exposedbydefault=false
+      - --providers.file.filename=/etc/traefik/dynamic.yml
       - --entrypoints.web.address=:80
       - --entrypoints.websecure.address=:443
       - --entrypoints.haweb.address=:8123
@@ -94,6 +103,9 @@ services:
     volumes:
       - traefik_letsencrypt:/letsencrypt
       - "/var/run/docker.sock:/var/run/docker.sock:ro"
+    configs:
+      - source: traefik_dynamic
+        target: /etc/traefik/dynamic.yml
     restart: unless-stopped
     logging:
       driver: json-file
