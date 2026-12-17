@@ -110,7 +110,7 @@ Ultrafeeder can work alongside or replace existing feeder services:
 - **Feeds data to**: The MLAT hub connection to piaware.viewpoint.house is configured
 
 To use ultrafeeder as the primary receiver:
-1. Point other feeders to use `BEASTHOST=ultrafeeder` and `BEASTPORT=30005`
+1. Point other feeders to use `BEASTHOST=ultrafeeder` and `BEASTPORT=30005`. Never set `BEASTHOST` on ultrafeeder itself: its readsb adds it as a `beast_in` connector, and pointing it at its own port 30005 loops every message back in (ghost/repeating aircraft downstream, tens of thousands of msg/s).
 2. Remove any USB device mappings from other feeders
 3. Let ultrafeeder handle the SDR directly
 
