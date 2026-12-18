@@ -8,7 +8,7 @@ services:
   # Keepalive container attached to both networks so creation is guaranteed and the
   # networks are never pruned while consumers are down.
   network-stack:
-    image: alpine:3.25.0
+    image: alpine:3.25.1
     container_name: network-stack
     command: sleep infinity
     restart: unless-stopped
