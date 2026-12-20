@@ -119,7 +119,9 @@ broken certificate resolver for a year. See `traefik/README.md` before changing 
 on homeauto and reads the OPNsense API on the LAN CARP VIP; nothing is installed on the
 firewalls. The gateway's identity (`UNIFI_GW_LAN_MAC`, which the entrypoint also puts on the
 LAN port) is pinned and must not change after adoption, and both HA nodes must serve the
-same GUI certificate. See `unifi-gateway/README.md`.
+same GUI certificate. Per-client traffic in UniFi comes from OPNsense NetFlow
+(`OPNSENSE_CLIENT_TRAFFIC`), which needs NetFlow and the Network Insight API privilege on the
+firewalls. See `unifi-gateway/README.md`.
 
 ### ELK config and request tracing
 
