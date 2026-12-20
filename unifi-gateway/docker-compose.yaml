@@ -1,0 +1,63 @@
+---
+volumes:
+  # Holds the adoption state (device key). Losing it means adopting again.
+  unifi_gateway_data:
+    driver: local
+    driver_opts:
+      type: nfs4
+      o: addr=172.24.32.5,rw
+      device: ":/srv/nfs4/docker_nfs/unifi-gateway/data/"
+
+services:
+  unifi-gateway:
+    image: ghcr.io/amd989/unifi-gateway:0.5.2
+    container_name: unifi-gateway
+    restart: unless-stopped
+    # .env holds the OPNsense API address, key, secret and certificate pin, and the
+    # MAC the gateway is adopted under. Komodo writes it from the
+    # UNIFI_GATEWAY__* Variables; see unifi-gateway.env.example.
+    env_file:
+      - .env
+    environment:
+      # Reads everything from the OPNsense REST API (GET only): no host
+      # networking, no published ports.
+      - UNIFI_GW_PLATFORM=opnsense-api
+      - UNIFI_GW_HOSTNAME=opnsense-ha
+      # The unifi stack's inform port on homeauto
+      - UNIFI_ADOPT_URL=http://172.24.32.13:8080/inform
+      - UNIFI_GW_CONFIG=/data/unifi-gateway.conf
+    # The controller identifies the gateway by its LAN MAC. Left alone, the
+    # daemon reports the physical LAN MAC of whichever CARP node answers, so the
+    # identity would follow the master. UNIFI_GW_LAN_MAC pins the packet header;
+    # the "mac" on the LAN port in UNIFI_GW_PORTS, built here from the same
+    # value, pins the MAC and serial in the inform body. Only start when every
+    # value is set, is not a placeholder (Komodo passes a missing Variable
+    # through as the literal [[...]]) and has the expected form.
+    entrypoint:
+      - /bin/sh
+      - -c
+      - >-
+        fail() { echo "$$1; refusing to start" >&2; exit 1; };
+        for v in OPNSENSE_API_URL OPNSENSE_API_KEY OPNSENSE_API_SECRET OPNSENSE_CERT_SHA256 UNIFI_GW_LAN_MAC; do
+        x=$$(printenv "$$v");
+        case "$$x" in ''|*'[['*|*'<'*) fail "$$v is empty or a placeholder (e.g. an unresolved Komodo [[...]] reference)";; esac;
+        case "$$x" in key=*|secret=*) fail "$$v takes the value from apikey.txt without the key= or secret= prefix";; esac;
+        done;
+        h='[0-9a-f]';
+        case "$$UNIFI_GW_LAN_MAC" in
+        00:00:00:00:00:00) fail "UNIFI_GW_LAN_MAC is all zeros";;
+        $$h$$h:$$h$$h:$$h$$h:$$h$$h:$$h$$h:$$h$$h) ;;
+        *) fail "UNIFI_GW_LAN_MAC is not a lower-case MAC address (aa:bb:cc:dd:ee:ff)";;
+        esac;
+        case "$$OPNSENSE_API_URL" in
+        *[?#@]*|https://*/?*) fail "OPNSENSE_API_URL must be https://host[:port] with no user, path or query";;
+        https://?*) ;;
+        *) fail "OPNSENSE_API_URL must start with https://";;
+        esac;
+        export UNIFI_GW_PORTS='[{"ifname":"eth0","name":"LAN","type":"lan","realif":"lan","mac":"'"$$UNIFI_GW_LAN_MAC"'"},{"ifname":"eth1","name":"WAN","type":"wan","realif":"wan"}]';
+        exec python unifi_gateway.py "$$@"
+      - --
+    command:
+      - run
+    volumes:
+      - unifi_gateway_data:/data

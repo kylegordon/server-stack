@@ -99,6 +99,25 @@ run_directory = "unifi"
 file_paths = ["docker-compose.yaml"]
 
 [[stack]]
+name = "unifi-gateway"
+description = "Shows the OPNsense HA pair in UniFi as a Gateway Lite (reads the OPNsense API)"
+tags = ["homeauto", "infrastructure"]
+deploy = true
+[stack.config]
+server = "homeauto"
+repo = "kylegordon/server-stack"
+branch = "master"
+run_directory = "unifi-gateway"
+file_paths = ["docker-compose.yaml"]
+environment = """
+OPNSENSE_API_URL=[[UNIFI_GATEWAY__OPNSENSE_API_URL]]
+OPNSENSE_API_KEY=[[UNIFI_GATEWAY__OPNSENSE_API_KEY]]
+OPNSENSE_API_SECRET=[[UNIFI_GATEWAY__OPNSENSE_API_SECRET]]
+OPNSENSE_CERT_SHA256=[[UNIFI_GATEWAY__OPNSENSE_CERT_SHA256]]
+UNIFI_GW_LAN_MAC=[[UNIFI_GATEWAY__LAN_MAC]]
+"""
+
+[[stack]]
 name = "eclipse-mosquitto"
 tags = ["homeauto", "home-automation"]
 deploy = true

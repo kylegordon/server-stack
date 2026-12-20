@@ -113,6 +113,14 @@ lives in `traefik/docker-compose-deepcore.yaml`'s `command:` list and must stay 
 `/etc/traefik/traefik.yaml` on the host silently discards that whole list, which hid a
 broken certificate resolver for a year. See `traefik/README.md` before changing it.
 
+### UniFi gateway emulator
+
+`unifi-gateway` shows the OPNsense HA pair in the UniFi controller as a Gateway Lite. It runs
+on homeauto and reads the OPNsense API on the LAN CARP VIP; nothing is installed on the
+firewalls. The gateway's identity (`UNIFI_GW_LAN_MAC`, which the entrypoint also puts on the
+LAN port) is pinned and must not change after adoption, and both HA nodes must serve the
+same GUI certificate. See `unifi-gateway/README.md`.
+
 ### ELK config and request tracing
 
 ELK config lives in the repo, inline in `elk-stack/docker-compose.yaml` as top-level `configs:`
