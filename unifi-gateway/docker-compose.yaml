@@ -10,7 +10,7 @@ volumes:
 
 services:
   unifi-gateway:
-    image: ghcr.io/amd989/unifi-gateway:0.5.2
+    image: ghcr.io/amd989/unifi-gateway:0.6.0
     container_name: unifi-gateway
     restart: unless-stopped
     # .env holds the OPNsense API address, key, secret and certificate pin, and the
@@ -26,6 +26,11 @@ services:
       # The unifi stack's inform port on homeauto
       - UNIFI_ADOPT_URL=http://172.24.32.13:8080/inform
       - UNIFI_GW_CONFIG=/data/unifi-gateway.conf
+      # Per-client download, upload and usage in UniFi, from OPNsense NetFlow
+      # totals. Needs NetFlow and one more API privilege on the firewalls; see
+      # "Client traffic" in README.md. Without them every client is reported
+      # with zero traffic and the log says why, once.
+      - OPNSENSE_CLIENT_TRAFFIC=true
     # The controller identifies the gateway by its LAN MAC. Left alone, the
     # daemon reports the physical LAN MAC of whichever CARP node answers, so the
     # identity would follow the master. UNIFI_GW_LAN_MAC pins the packet header;
