@@ -10,7 +10,7 @@ volumes:
 
 services:
   unifi-gateway:
-    image: ghcr.io/amd989/unifi-gateway:0.6.0
+    image: ghcr.io/amd989/unifi-gateway:0.7.0
     container_name: unifi-gateway
     restart: unless-stopped
     # .env holds the OPNsense API address, key, secret and certificate pin, and the
