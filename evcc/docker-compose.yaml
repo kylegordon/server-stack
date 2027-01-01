@@ -15,7 +15,7 @@ services:
     command:
       - evcc
     container_name: evcc
-    image: evcc/evcc:0.321.1
+    image: evcc/evcc:0.322.0
     networks:
       - traefik_proxy
     ports:
