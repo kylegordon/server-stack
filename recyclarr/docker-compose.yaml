@@ -19,11 +19,50 @@ services:
     container_name: recyclarr
     restart: unless-stopped
     user: 1000:1000
+    # A missing Komodo Variable leaves its literal [[NAME]] in .env, which
+    # Recyclarr would accept as a working login that is public in this repo, so
+    # only start when both sign-in values are set and resolved.
+    entrypoint:
+      - /sbin/tini
+      - --
+      - /bin/sh
+      - -c
+      - >-
+        chk() { case "$$2" in ""|*"[["*)
+        echo "$$1 is empty or an unresolved Komodo [[...]] reference; refusing to start" >&2; exit 1;;
+        esac; };
+        chk RECYCLARR_AUTH_USERNAME "$$RECYCLARR_AUTH_USERNAME";
+        chk RECYCLARR_AUTH_PASSWORD "$$RECYCLARR_AUTH_PASSWORD";
+        exec /entrypoint.sh "$$@"
+      - --
+    command:
+      - recyclarr-server
     networks:
       - recyclarr
       - traefik_proxy
+    labels:
+      - traefik.enable=true
+      - traefik.docker.network=traefik_proxy
+      - traefik.http.routers.recyclarr-http.entrypoints=web
+      - traefik.http.routers.recyclarr-http.rule=Host(`recyclarr.viewpoint.house`)
+      - traefik.http.routers.recyclarr-http.middlewares=recyclarr-https
+      - traefik.http.middlewares.recyclarr-https.redirectscheme.scheme=https
+      - traefik.http.routers.recyclarr.rule=Host(`recyclarr.viewpoint.house`)
+      - traefik.http.routers.recyclarr.entrypoints=websecure
+      - traefik.http.routers.recyclarr.tls=true
+      - traefik.http.routers.recyclarr.tls.certresolver=letsencrypt
+      # Web UI and API. 7983 (health, metrics) needs no auth, so don't route it.
+      - traefik.http.services.recyclarr.loadbalancer.server.port=7982
+      - homepage.group=Media
+      - homepage.name=Recyclarr
+      - homepage.icon=recyclarr.png
+      - homepage.href=https://recyclarr.viewpoint.house
+      - homepage.description=TRaSH Guides sync for Sonarr and Radarr
     volumes:
       - recyclarr_config:/config
     environment:
       - TZ=Europe/London
       - RECYCLARR_API_KEY=${RECYCLARR_API_KEY}
+      # Web UI sign-in; the password must be 12 to 128 characters
+      - RECYCLARR_AUTH_USERNAME=${RECYCLARR_AUTH_USERNAME}
+      - RECYCLARR_AUTH_PASSWORD=${RECYCLARR_AUTH_PASSWORD}

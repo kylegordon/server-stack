@@ -425,6 +425,8 @@ run_directory = "recyclarr"
 file_paths = ["docker-compose.yaml"]
 environment = """
 RECYCLARR_API_KEY=[[RECYCLARR__API_KEY]]
+RECYCLARR_AUTH_USERNAME=[[RECYCLARR__AUTH_USERNAME]]
+RECYCLARR_AUTH_PASSWORD=[[RECYCLARR__AUTH_PASSWORD]]
 """
 
 [[stack]]
